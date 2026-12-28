@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Loan &amp; EMI Calculator — aura-hub</title>
+    <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+    <header class="app-header no-print">
+        <div class="brand">
+            <span class="brand-mark">₹</span>
+            <div>
+                <h1>Loan &amp; EMI Calculator</h1>
+                <p class="subtitle">Reducing-balance EMI, prepayment savings &amp; offer comparison · 100% local</p>
+            </div>
+        </div>
+        <div class="header-actions">
+            <button type="button" class="btn btn-ghost" id="btnReset">Reset</button>
+            <button type="button" class="btn btn-ghost" id="btnToggleCompare">Compare Offers</button>
+            <button type="button" class="btn btn-ghost" id="btnExportCsv">Export CSV</button>
+            <button type="button" class="btn btn-ghost" id="btnThemeToggle" title="Toggle theme">Theme</button>
+            <button type="button" class="btn btn-primary" id="btnPrintPdf">Print / Save PDF</button>
+        </div>
+    </header>
+
+    <main class="workspace">
+        <!-- LEFT: INTERACTIVE CONTROLS -->
+        <aside class="editor-panel no-print" aria-label="Loan Parameters">
+            <div class="panel-card">
+                <div class="card-head">
+                    <h2>Loan Details</h2>
+                    <select id="currency" aria-label="Currency">
+                        <option value="INR">INR (₹)</option>
+                        <option value="USD">USD ($)</option>
+                        <option value="EUR">EUR (€)</option>
+                        <option value="GBP">GBP (£)</option>
+                    </select>
+                </div>
+
+                <div class="preset-pills" role="group" aria-label="Quick Loan Presets">
+                    <button type="button" class="pill" data-preset="home">Home</button>
+                    <button type="button" class="pill" data-preset="education">Education</button>
+                    <button type="button" class="pill" data-preset="car">Car / Bike</button>
+                    <button type="button" class="pill" data-preset="personal">Personal</button>
+                    <button type="button" class="pill" data-preset="gadget">0% EMI</button>
+                </div>
+
+                <div class="slider-group">
+                    <div class="slider-head">
+                        <label for="principalInput">Loan Principal</label>
+                        <div class="num-wrap">
+                            <span class="unit-prefix" id="principalPrefix">₹</span>
+                            <input type="number" id="principalInput" min="1000" max="500000000" step="1000"
+                                value="5000000" />
+                        </div>
+                    </div>
+                    <input type="range" id="principalRange" min="10000" max="20000000" step="10000" value="5000000" />
+                    <div class="range-labels"><span id="minPrincipalLabel">₹10K</span><span
+                            id="maxPrincipalLabel">₹2Cr</span></div>
+                </div>
+
+                <div class="slider-group">
+                    <div class="slider-head">
+                        <label for="rateInput">Interest Rate (p.a.)</label>
+                        <div class="num-wrap">
+                            <input type="number" id="rateInput" min="0" max="40" step="0.05" value="8.5" />
+                            <span class="unit-suffix">%</span>
+                        </div>
+                    </div>
+                    <input type="range" id="rateRange" min="0" max="24" step="0.1" value="8.5" />
+                    <div class="range-labels"><span>0%</span><span>24%</span></div>
+                </div>
+
+                <div class="slider-group">
+                    <div class="slider-head">
+                        <label for="tenureInput">Loan Tenure</label>
+                        <div class="tenure-controls">
+                            <input type="number" id="tenureInput" min="1" max="360" step="1" value="20" />
+                            <div class="seg-toggle" role="group" aria-label="Tenure unit">
+                                <button type="button" class="seg-btn active" id="btnUnitYears">Yr</button>
+                                <button type="button" class="seg-btn" id="btnUnitMonths">Mo</button>
+                            </div>
+                        </div>
+                    </div>
+                    <input type="range" id="tenureRange" min="1" max="30" step="1" value="20" />
+                    <div class="range-labels"><span id="minTenureLabel">1 Yr</span><span id="maxTenureLabel">30
+                            Yr</span></div>
+                </div>
+
+                <div class="grid-2">
+                    <label class="field">
+                        <span>Start Month</span>
+                        <input type="month" id="startMonth" />
+                    </label>
+                    <label class="field">
+                        <span>Processing Fee (%)</span>
+                        <input type="number" id="feePct" min="0" max="10" step="0.05" value="0" />
+                    </label>
+                </div>
+            </div>
+
+            <div class="panel-card">
+                <div class="card-head">
+                    <h2>Prepayment Simulator</h2>
+                    <span class="badge badge-ok" id="prepayStatusBadge">Optional</span>
+                </div>
+                <p class="card-desc">See how small extra payments dramatically cut total interest and payoff time.</p>
+
+                <div class="grid-2">
+                    <label class="field">
+                        <span>Extra Monthly Payment</span>
+                        <input type="number" id="extraMonthly" min="0" step="500" value="0" placeholder="e.g. 5000" />
+                    </label>
+                    <label class="field">
+                        <span>One-Time Lump Sum</span>
+                        <input type="number" id="lumpSum" min="0" step="10000" value="0" placeholder="e.g. 200000" />
+                    </label>
+                </div>
+
+                <label class="field">
+                    <span>Apply Lump Sum at Month #</span>
+                    <input type="number" id="lumpMonth" min="1" max="360" step="1" value="12" />
+                </label>
+
+                <div class="quick-prepay">
+                    <span class="hint">Quick test:</span>
+                    <button type="button" class="chip-btn" id="btnQuick5k">+₹5k/mo</button>
+                    <button type="button" class="chip-btn" id="btnQuickLump">+₹2L @ M12</button>
+                    <button type="button" class="chip-btn" id="btnClearPrepay">Clear</button>
+                </div>
+            </div>
+
+            <div class="panel-card" id="compareCard" hidden>
+                <div class="card-head">
+                    <h2>Compare With Offer B</h2>
+                    <button type="button" class="btn btn-sm" id="btnCloseCompare">Hide</button>
+                </div>
+                <p class="card-desc">Compare your main loan (Offer A) against another bank's rate or tenure.</p>
+                <div class="grid-2">
+                    <label class="field">
+                        <span>Offer B Label</span>
+                        <input type="text" id="offerBName" value="Bank B" maxlength="24" />
+                    </label>
+                    <label class="field">
+                        <span>Offer B Rate (% p.a.)</span>
+                        <input type="number" id="offerBRate" min="0" max="40" step="0.05" value="9.1" />
+                    </label>
+                </div>
+                <div class="grid-2">
+                    <label class="field">
+                        <span>Offer B Tenure (months)</span>
+                        <input type="number" id="offerBMonths" min="1" max="480" step="1" value="240" />
+                    </label>
+                    <label class="field">
+                        <span>Offer B Fee (%)</span>
+                        <input type="number" id="offerBFee" min="0" max="10" step="0.05" value="0.5" />
+                    </label>
+                </div>
+            </div>
+        </aside>
+
+        <!-- RIGHT: LIVE ANALYTICS DASHBOARD -->
+        <section class="dashboard-panel" aria-label="EMI Summary and Schedule">
+            <div class="print-header only-print">
+                <h1>Loan &amp; EMI Amortization Report</h1>
+                <p id="printSubtitle"></p>
+            </div>
+
+            <!-- KPI STRIP -->
+            <div class="kpi-grid">
+                <article class="kpi-card kpi-primary">
+                    <div class="kpi-label">Monthly EMI</div>
+                    <div class="kpi-value" id="kpiEmi">₹0.00</div>
+                    <div class="kpi-sub" id="kpiTenureSub">240 monthly installments</div>
+                </article>
+                <article class="kpi-card">
+                    <div class="kpi-label">Total Interest</div>
+                    <div class="kpi-value accent-amber" id="kpiInterest">₹0.00</div>
+                    <div class="kpi-sub" id="kpiInterestPct">0% of total payable</div>
+                </article>
+                <article class="kpi-card">
+                    <div class="kpi-label">Total Payable</div>
+                    <div class="kpi-value" id="kpiTotal">₹0.00</div>
+                    <div class="kpi-sub" id="kpiFeeSub">Principal + Interest</div>
+                </article>
+                <article class="kpi-card">
+                    <div class="kpi-label">Payoff Date</div>
+                    <div class="kpi-value" id="kpiPayoff">—</div>
+                    <div class="kpi-sub" id="kpiActualMonths">Original schedule</div>
+                </article>
+            </div>
+
+            <!-- PREPAYMENT SAVINGS BANNER -->
+            <div class="savings-banner" id="savingsBanner" hidden>
+                <div class="savings-icon">★</div>
+                <div class="savings-copy">
+                    <strong id="savingsHeadline">You save ₹0 in interest!</strong>
+                    <span id="savingsDetail">Loan closes early by 0 months.</span>
+                </div>
+            </div>
+
+            <!-- CHARTS ROW -->
+            <div class="charts-grid">
+                <div class="dash-card">
+                    <div class="dash-head">
+                        <h3>Principal vs. Interest Breakdown</h3>
+                        <span class="hint" id="ratioHint"></span>
+                    </div>
+                    <div class="donut-layout">
+                        <svg id="donutChart" viewBox="0 0 180 180" class="donut-svg" role="img"
+                            aria-label="Principal versus interest donut chart">
+                            <circle cx="90" cy="90" r="68" class="donut-track"></circle>
+                            <circle id="donutPrincipal" cx="90" cy="90" r="68" class="donut-principal"></circle>
+                            <circle id="donutInterest" cx="90" cy="90" r="68" class="donut-interest"></circle>
+                            <text x="90" y="84" text-anchor="middle" class="donut-center-label">Total Paid</text>
+                            <text x="90" y="103" text-anchor="middle" class="donut-center-value"
+                                id="donutCenterVal">₹0</text>
+                        </svg>
+                        <div class="legend">
+                            <div class="legend-item">
+                                <span class="dot dot-principal"></span>
+                                <div>
+                                    <div class="legend-label">Principal Amount</div>
+                                    <strong id="legPrincipal">₹0</strong>
+                                </div>
+                            </div>
+                            <div class="legend-item">
+                                <span class="dot dot-interest"></span>
+                                <div>
+                                    <div class="legend-label">Total Interest</div>
+                                    <strong id="legInterest">₹0</strong>
+                                </div>
+                            </div>
+                            <div class="legend-item" id="legFeeRow" hidden>
+                                <span class="dot dot-fee"></span>
+                                <div>
+                                    <div class="legend-label">Processing Fee</div>
+                                    <strong id="legFee">₹0</strong>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="dash-card">
+                    <div class="dash-head">
+                        <h3>Remaining Balance Curve</h3>
+                        <div class="inline-legend">
+                            <span><i class="swatch swatch-base"></i>Base</span>
+                            <span id="curveAccelLegend" hidden><i class="swatch swatch-accel"></i>With Prepay</span>
+                        </div>
+                    </div>
+                    <svg id="balanceChart" viewBox="0 0 460 190" class="curve-svg" role="img"
+                        aria-label="Loan balance payoff curve over time"></svg>
+                </div>
+            </div>
+
+            <!-- OFFER COMPARISON CARD -->
+            <div class="dash-card" id="compareResultsCard" hidden>
+                <div class="dash-head">
+                    <h3>Side-by-Side Offer Comparison</h3>
+                    <span class="badge" id="compareWinnerBadge">Offer A Wins</span>
+                </div>
+                <div class="table-wrap">
+                    <table class="data-table compare-table">
+                        <thead>
+                            <tr>
+                                <th>Metric</th>
+                                <th class="num">Offer A (Current)</th>
+                                <th class="num" id="thOfferB">Offer B</th>
+                                <th class="num">Difference</th>
+                            </tr>
+                        </thead>
+                        <tbody id="compareTbody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- AMORTIZATION SCHEDULE -->
+            <div class="dash-card">
+                <div class="dash-head">
+                    <div>
+                        <h3>Amortization Schedule</h3>
+                        <span class="hint" id="scheduleMeta">Yearly breakdown of principal, interest &amp; closing
+                            balance</span>
+                    </div>
+                    <div class="seg-toggle no-print" role="group" aria-label="Schedule view">
+                        <button type="button" class="seg-btn active" id="btnViewYearly">Yearly</button>
+                        <button type="button" class="seg-btn" id="btnViewMonthly">Monthly</button>
+                    </div>
+                </div>
+                <div class="table-wrap schedule-scroll">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th id="thPeriod">Year</th>
+                                <th class="num">Opening Bal.</th>
+                                <th class="num">Principal</th>
+                                <th class="num">Interest</th>
+                                <th class="num" id="thExtraCol" hidden>Extra Paid</th>
+                                <th class="num">Total Paid</th>
+                                <th class="num">Closing Bal.</th>
+                                <th class="num">Paid %</th>
+                            </tr>
+                        </thead>
+                        <tbody id="scheduleTbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div class="toast no-print" id="toast" role="status" aria-live="polite" hidden></div>
+
+    <script src="app.js"></script>
+</body>
+
+</html>
